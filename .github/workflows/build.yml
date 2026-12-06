@@ -1,0 +1,64 @@
+name: Unzip & Build AegisKid APKs
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Extract ZIP & Build Parent + Child APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Unzip Project Archive (if ZIP uploaded)
+        run: |
+          if [ -f "AegisKid-GitHub-Project.zip" ]; then
+            echo "Found AegisKid-GitHub-Project.zip, extracting..."
+            unzip -o AegisKid-GitHub-Project.zip -d .
+          elif ls *.zip 1> /dev/null 2>&1; then
+            ZIP_FILE=$(ls *.zip | head -n 1)
+            echo "Found $ZIP_FILE, extracting..."
+            unzip -o "$ZIP_FILE" -d .
+          else
+            echo "No ZIP found, building from repository root..."
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle 8.5
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+
+      - name: Build Parent & Child APKs
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -d "AegisKid" ] && [ -f "AegisKid/settings.gradle.kts" ]; then
+            cd AegisKid
+          fi
+          gradle :parent:assembleDebug :child:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Parent APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AegisKid-Parent-APK
+          path: "**/parent/build/outputs/apk/debug/*.apk"
+
+      - name: Upload Child APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AegisKid-Child-APK
+          path: "**/child/build/outputs/apk/debug/*.apk"
+          
