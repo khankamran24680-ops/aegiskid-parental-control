@@ -17,14 +17,9 @@ jobs:
       - name: Unzip Project Archive (if ZIP uploaded)
         run: |
           if [ -f "AegisKid-GitHub-Project.zip" ]; then
-            echo "Found AegisKid-GitHub-Project.zip, extracting..."
             unzip -o AegisKid-GitHub-Project.zip -d .
           elif ls *.zip 1> /dev/null 2>&1; then
-            ZIP_FILE=$(ls *.zip | head -n 1)
-            echo "Found $ZIP_FILE, extracting..."
-            unzip -o "$ZIP_FILE" -d .
-          else
-            echo "No ZIP found, building from repository root..."
+            unzip -o "$(ls *.zip | head -n 1)" -d .
           fi
 
       - name: Set up JDK 17
@@ -33,8 +28,9 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Preinstalled Android SDK Licenses
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Setup Gradle 8.5
         uses: gradle/actions/setup-gradle@v4
